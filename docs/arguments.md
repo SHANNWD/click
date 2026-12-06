@@ -69,6 +69,15 @@ arguments arbitrary (which is called variadic) and can only be used
 once. The arguments are then packed as a tuple and passed to the
 function.
 
+Optional arguments (`required=False`) cannot appear before a required
+variadic argument (`nargs=-1, required=True`). Because the variadic
+argument is required and consumes remaining positional tokens, it would
+be ambiguous whether a leading token belongs to the preceding optional
+argument or to the variadic argument. Optional arguments before an
+optional variadic argument (`nargs=-1, required=False`) are allowed,
+but should be used sparingly since positional matching can still be
+surprising when fewer arguments are provided.
+
 ```{eval-rst}
 .. click:example::
 
