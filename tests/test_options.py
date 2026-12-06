@@ -1199,6 +1199,39 @@ def test_missing_envvar_sequence(runner, envvar, expected):
     assert f"Error: Missing option {expected}." in result.output
 
 
+@pytest.mark.parametrize(
+    ("allow_from_autoenv", "expected"),
+    [
+        (True, "Error: Missing option '--port' (env var: 'MYAPP_PORT')."),
+        (False, "Error: Missing option '--port'."),
+    ],
+)
+def test_error_hint_show_envvar_auto_prefix(runner, allow_from_autoenv, expected):
+    """Error hints include the derived env var when ``auto_envvar_prefix`` is set."""
+
+    @click.command(context_settings={"auto_envvar_prefix": "MYAPP"})
+    @click.option(
+        "--port",
+        type=int,
+        required=True,
+        show_envvar=True,
+        allow_from_autoenv=allow_from_autoenv,
+    )
+    def cli(port):
+        pass
+
+    missing = runner.invoke(cli, [])
+    assert missing.exit_code == 2
+    assert expected in missing.output
+
+    invalid = runner.invoke(cli, ["--port", "bad"])
+    assert invalid.exit_code == 2
+    if allow_from_autoenv:
+        assert "Invalid value for '--port' (env var: 'MYAPP_PORT'):" in invalid.output
+    else:
+        assert "Invalid value for '--port':" in invalid.output
+
+
 def test_case_insensitive_choice(runner):
     @click.command()
     @click.option("--foo", type=click.Choice(["Orange", "Apple"], case_sensitive=False))
